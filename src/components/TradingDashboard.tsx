@@ -1,3 +1,4 @@
+import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import React, { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, TextInput, ScrollView, SafeAreaView, Platform, StatusBar, Linking, Modal, Dimensions } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -316,6 +317,14 @@ const cleanSymbolName = (symbol: string) => {
               >
                 <Text style={styles.saveButtonText}>บันทึกคำสั่งเทรดจำลองลงคลัง</Text>
               </TouchableOpacity>
+      {/* --- AUTO_ADMOB_BANNER --- */}
+      <View style={{ alignItems: 'center', marginVertical: 12 }}>
+        <BannerAd
+          unitId={__DEV__ ? TestIds.BANNER : 'ca-app-pub-3793783837191749/4248953221'}
+          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+        />
+      </View>
+
       {/* --- AUTO_PNL_UI --- */}
       <View style={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderWidth: 1, borderRadius: 12, padding: 12, marginVertical: 10 }}>
         <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '700', marginBottom: 8 }}>
