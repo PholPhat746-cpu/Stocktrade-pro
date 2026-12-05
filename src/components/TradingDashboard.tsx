@@ -43,7 +43,7 @@ export default function StocktradePro() {
     await AsyncStorage.setItem('user_broker', name);
     setSelectedBroker(name);
     setBrokerModalVisible(false);
-    alert(`ยินดีด้วย! คุณได้เลือก ${name} เป็นพันธมิตรเรียบร้อยครับ`);
+    alert(`ยินดีด้วย! คุณได้เลือก ${name} เป็นโหมดจำลองเรียบร้อยครับ`);
   };
 
   const saveJournalEntry = async () => {
@@ -74,7 +74,79 @@ export default function StocktradePro() {
     }
   };
 
-  const cleanSymbolName = (symbol: string) => {
+  // --- AUTO_RR_CALCULATOR ---
+
+  // คำนวณ Risk ต่อหน่วยและ Target อ้างอิง (1:2 Risk/Reward) จาก Entry และ Stop Loss
+  const _entryNum = parseFloat(entry);
+  const _slNum = parseFloat(stopLoss);
+  const _hasValidRR =
+    !Number.isNaN(_entryNum) &&
+    !Number.isNaN(_slNum) &&
+    _entryNum > 0 &&
+    _slNum > 0 &&
+    _entryNum !== _slNum;
+  const _riskPerUnit = _hasValidRR ? Math.abs(_entryNum - _slNum) : 0;
+  const _riskPct = _hasValidRR ? (_riskPerUnit / _entryNum) * 100 : 0;
+  const _suggestTp = _hasValidRR
+    ? _entryNum > _slNum
+      ? _entryNum + _riskPerUnit * 2
+      : Math.max(0, _entryNum - _riskPerUnit * 2)
+    : 0;
+
+// --- AUTO_PNL_TRACKER ---
+  const [exitPrice, setExitPrice] = useState('');
+  const [positionQty, setPositionQty] = useState('10');
+  const [lastTradePnl, setLastTradePnl] = useState<{
+    symbol: string;
+    entry: number;
+    exit: number;
+    qty: number;
+    pnl: number;
+    pnlPct: number;
+    side: 'LONG' | 'SHORT';
+    timestamp: string;
+  } | null>(null);
+
+  const _pEntry = parseFloat(entry);
+  const _pExit = parseFloat(exitPrice);
+  const _pQty = parseFloat(positionQty);
+  const _hasPnlInputs =
+    !Number.isNaN(_pEntry) &&
+    !Number.isNaN(_pExit) &&
+    !Number.isNaN(_pQty) &&
+    _pEntry > 0 &&
+    _pExit > 0 &&
+    _pQty > 0;
+
+  const _liveSimPnl = _hasPnlInputs ? (_pExit - _pEntry) * _pQty : 0;
+  const _liveSimPnlPct = _hasPnlInputs ? ((_pExit - _pEntry) / _pEntry) * 100 : 0;
+
+  const handleRecordSimulatedTrade = async () => {
+    if (!_hasPnlInputs) {
+      alert('กรุณากรอก Entry, ราคาปิด/ออกจำลอง และจำนวนหน่วยให้ถูกต้องก่อนครับ');
+      return;
+    }
+    const pnlVal = (_pExit - _pEntry) * _pQty;
+    const pnlPctVal = ((_pExit - _pEntry) / _pEntry) * 100;
+    const record = {
+      symbol: selectedSymbol,
+      entry: _pEntry,
+      exit: _pExit,
+      qty: _pQty,
+      pnl: pnlVal,
+      pnlPct: pnlPctVal,
+      side: _pExit >= _pEntry ? ('LONG' as const) : ('SHORT' as const),
+      timestamp: new Date().toLocaleTimeString('th-TH'),
+    };
+    setLastTradePnl(record);
+    try {
+      await AsyncStorage.setItem(`last_pnl_${selectedSymbol}`, JSON.stringify(record));
+    } catch (e) {
+      console.error('บันทึกผลกำไรขาดทุนจำลองไม่สำเร็จ:', e);
+    }
+  };
+
+const cleanSymbolName = (symbol: string) => {
     return symbol.includes(':') ? symbol.split(':')[1] : symbol;
   };
 
@@ -161,7 +233,7 @@ export default function StocktradePro() {
           <View style={styles.headerRow}>
             {/* โค้ดใหม่สอดแทรก: แสดงโบรกเกอร์ข้างหัวข้อ หรือกดเปิดซ้ำเพื่อเปลี่ยนได้ */}
             <TouchableOpacity onPress={() => setBrokerModalVisible(true)}>
-              <Text style={styles.journalTitle}>📝 JOURNAL ({selectedBroker || 'ยังไม่เลือกโบรกเกอร์'})</Text>
+              <Text style={styles.journalTitle}>📝 JOURNAL ({selectedBroker || 'โหมดจำลอง (ยังไม่เลือกพอร์ต)'})</Text>
             </TouchableOpacity>
             
             {/* คงไว้: ปุ่ม Premium สีเหลืองตามเดิมเป๊ะ */}
@@ -211,7 +283,22 @@ export default function StocktradePro() {
               </View>
 
               <View>
-                <Text style={styles.label}>บันทึกแผนและเหตุผลการเข้าเทรด</Text>
+                <Text style={styles.label}>บันทึกแผนและเหตุผลการเข้าเทรด
+      {/* --- AUTO_RR_UI --- */}
+      {_hasValidRR && (
+        <View style={{ backgroundColor: '#111827', borderColor: '#334155', borderWidth: 1, borderRadius: 10, padding: 12, marginVertical: 8 }}>
+          <Text style={{ color: '#FBBF24', fontWeight: '700', marginBottom: 4 }}>
+            คำนวณ Risk / Reward (โหมดจำลอง 1:2)
+          </Text>
+          <Text style={{ color: '#E2E8F0', fontSize: 13 }}>
+            ความเสี่ยงต่อหน่วย: {_riskPerUnit.toFixed(2)} ({_riskPct.toFixed(2)}%)
+          </Text>
+          <Text style={{ color: '#34D399', fontSize: 13 }}>
+            เป้าทำกำไรแนะนำ (1:2 R:R): {_suggestTp.toFixed(2)}
+          </Text>
+        </View>
+      )}
+</Text>
                 <TextInput 
                   value={note}
                   onChangeText={setNote}
@@ -227,8 +314,63 @@ export default function StocktradePro() {
                 style={styles.saveButton}
                 onPress={saveJournalEntry}
               >
-                <Text style={styles.saveButtonText}>บันทึกคำสั่งซื้อขายลงคลัง</Text>
+                <Text style={styles.saveButtonText}>บันทึกคำสั่งเทรดจำลองลงคลัง</Text>
               </TouchableOpacity>
+      {/* --- AUTO_PNL_UI --- */}
+      <View style={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderWidth: 1, borderRadius: 12, padding: 12, marginVertical: 10 }}>
+        <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '700', marginBottom: 8 }}>
+          จำลองปิดสถานะและดูผลกำไรขาดทุน (Simulated P&L)
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#CBD5E1', fontSize: 12, marginBottom: 4 }}>ราคาออก/ปิดจำลอง</Text>
+            <TextInput
+              value={exitPrice}
+              onChangeText={setExitPrice}
+              placeholder="0.00"
+              placeholderTextColor="#64748B"
+              keyboardType="numeric"
+              style={{ backgroundColor: '#1e293b', color: '#fff', borderRadius: 8, padding: 8 }}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#CBD5E1', fontSize: 12, marginBottom: 4 }}>จำนวนหน่วย</Text>
+            <TextInput
+              value={positionQty}
+              onChangeText={setPositionQty}
+              placeholder="10"
+              placeholderTextColor="#64748B"
+              keyboardType="numeric"
+              style={{ backgroundColor: '#1e293b', color: '#fff', borderRadius: 8, padding: 8 }}
+            />
+          </View>
+        </View>
+
+        {_hasPnlInputs && (
+          <Text style={{ color: _liveSimPnl >= 0 ? '#34D399' : '#F87171', fontSize: 13, fontWeight: '600', marginBottom: 8 }}>
+            ประเมินผลตอนนี้: {_liveSimPnl >= 0 ? '+' : ''}{_liveSimPnl.toFixed(2)} ({_liveSimPnlPct >= 0 ? '+' : ''}{_liveSimPnlPct.toFixed(2)}%)
+          </Text>
+        )}
+
+        <TouchableOpacity
+          onPress={handleRecordSimulatedTrade}
+          style={{ backgroundColor: '#2563EB', paddingVertical: 10, borderRadius: 8, alignItems: 'center' }}
+        >
+          <Text style={{ color: '#fff', fontWeight: '700' }}>คำนวณและแสดงผลกำไรขาดทุนจำลอง</Text>
+        </TouchableOpacity>
+
+        {lastTradePnl && (
+          <View style={{ marginTop: 10, padding: 10, borderRadius: 8, backgroundColor: '#111827', borderLeftWidth: 4, borderLeftColor: lastTradePnl.pnl >= 0 ? '#10B981' : '#EF4444' }}>
+            <Text style={{ color: '#E2E8F0', fontSize: 12 }}>
+              ผลล่าสุด ({lastTradePnl.symbol} • {lastTradePnl.timestamp}) • จำนวน {lastTradePnl.qty}
+            </Text>
+            <Text style={{ color: lastTradePnl.pnl >= 0 ? '#34D399' : '#F87171', fontSize: 16, fontWeight: '800', marginTop: 2 }}>
+              {lastTradePnl.pnl >= 0 ? 'กำไรจำลอง +' : 'ขาดทุนจำลอง '}{lastTradePnl.pnl.toFixed(2)} ({lastTradePnl.pnlPct >= 0 ? '+' : ''}{lastTradePnl.pnlPct.toFixed(2)}%)
+            </Text>
+          </View>
+        )}
+      </View>
+
             </View>
 
             {/* คงไว้: ข่าวสาร 3 แถวเต็ม รูปแบบเดิมทุกประการ */}
@@ -257,8 +399,8 @@ export default function StocktradePro() {
         <Modal animationType="fade" transparent={true} visible={brokerModalVisible}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>🤝 ร่วมเป็นพันธมิตรกับเรา</Text>
-              <Text style={styles.modalDesc}>กรุณาเลือกโบรกเกอร์ของคุณ เพื่อเชื่อมต่อรับสิทธิพิเศษในการส่งสัญญาณเทรด:</Text>
+              <Text style={styles.modalTitle}>🤝 โหมดจำลองและการตั้งค่าพอร์ตทดสอบ</Text>
+              <Text style={styles.modalDesc}>เลือกโปรไฟล์พอร์ตจำลองของคุณ เพื่อเชื่อมต่อทดลองวางแผนเทรดและบันทึกสถิติจำลอง:</Text>
               {['Interactive Brokers', 'eToro', 'Finansia'].map((brokerName) => (
                 <TouchableOpacity 
                   key={brokerName} 

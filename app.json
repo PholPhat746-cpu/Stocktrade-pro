@@ -27,7 +27,9 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [],
+    "plugins": [
+      "expo-status-bar"
+    ],
     "extra": {
       "eas": {
         "projectId": "9032879f-6788-4c2a-9499-d78deee43009"
