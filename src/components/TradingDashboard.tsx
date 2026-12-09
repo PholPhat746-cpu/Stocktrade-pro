@@ -41,6 +41,7 @@ export default function StocktradePro() {
     });
     loadSavedData(selectedSymbol);
     checkBrokerStatus(); // ตรวจสอบสถานะโบรกเกอร์เมื่อแอปเปิด
+    loadTradeHistory();
   }, [selectedSymbol]);
 
   // ฟังก์ชันสอดแทรก: เช็กว่าเคยเลือกโบรกเกอร์หรือยัง
@@ -65,6 +66,7 @@ export default function StocktradePro() {
     const data = { entry, stopLoss, note };
     try {
       await AsyncStorage.setItem(`journal_${selectedSymbol}`, JSON.stringify(data));
+      await appendTradeToHistory();
       alert(`บันทึกแผนเทรดของ ${cleanSymbolName(selectedSymbol)} เรียบร้อยครับ!`);
     } catch (e) {
       alert('บันทึกข้อมูลล้มเหลวครับ');
@@ -167,21 +169,25 @@ const cleanSymbolName = (symbol: string) => {
 
   // คงไว้: รายชื่อหุ้นระดับโลกครบถ้วนตามสั่ง
   const watchList = [
-    { name: 'AAPL', value: 'NASDAQ:AAPL' },
-    { name: 'TSLA', value: 'NASDAQ:TSLA' },
-    { name: 'NVDA', value: 'NASDAQ:NVDA' },
-    { name: 'BTC', value: 'BINANCE:BTCUSDT' },
-    { name: 'GOOGL', value: 'NASDAQ:GOOGL' },
-    { name: 'MSFT', value: 'NASDAQ:MSFT' },
-    { name: 'META', value: 'NASDAQ:META' },
-  ];
+  { name: 'AAPL', value: 'NASDAQ:AAPL' },
+  { name: 'TSLA', value: 'NASDAQ:TSLA' },
+  { name: 'NVDA', value: 'NASDAQ:NVDA' },
+  { name: 'GOLD', value: 'OANDA:XAUUSD' },
+  { name: 'BTC', value: 'BINANCE:BTCUSDT' },
+  { name: 'ETH', value: 'BINANCE:ETHUSDT' },
+  { name: 'SOL', value: 'BINANCE:SOLUSDT' },
+  { name: 'SPY', value: 'AMEX:SPY' },
+  { name: 'GOOGL', value: 'NASDAQ:GOOGL' },
+  { name: 'MSFT', value: 'NASDAQ:MSFT' },
+  { name: 'META', value: 'NASDAQ:META' },
+];
 
   // คงไว้: ข้อมูลข่าวสาร MockNews ชุดเดิมทั้งหมด
   const getMockNews = (symbol: string) => {
     const name = cleanSymbolName(symbol);
     return [
       { id: '1', title: `วิเคราะห์แนวโน้มราคา ${name} ล่าสุดหลังตลาดปิด`, source: 'Bloomberg', time: '10 นาทีที่แล้ว', url: 'https://www.bloomberg.com' },
-      { id: '2', title: `จับตาแรงซื้อขายบิ๊กล็อตในหุ้น ${name} วันนี้`, source: 'Reuters', time: '1 ชม. ที่แล้ว', url: 'https://www.reuters.com' },
+      { id: '2', title: `จับตาแรงซื้อขายบิ๊กล็อตในสินทรัพย์ ${name} วันนี้`, source: 'Reuters', time: '1 ชม. ที่แล้ว', url: 'https://www.reuters.com' },
       { id: '3', title: `ข่าวเด่นข่าวด่วนที่มีผลกระทบต่อจิตวิทยาการเทรด ${name}`, source: 'MarketWatch', time: '2 ชม. ที่แล้ว', url: 'https://www.marketwatch.com' },
     ];
   };
@@ -206,6 +212,125 @@ const cleanSymbolName = (symbol: string) => {
       </body>
     </html>
   `;
+
+  // --- AUTO_HISTORY_TRACKER ---
+  interface TradeRecord {
+    id: string;
+    symbol: string;
+    side: 'LONG' | 'SHORT';
+    entry: number;
+    stopLoss: number;
+    exit: number;
+    qty: number;
+    pnl: number;
+    result: 'WIN' | 'LOSS' | 'OPEN';
+    note: string;
+    timestamp: string;
+  }
+  const [tradeHistory, setTradeHistory] = useState<TradeRecord[]>([]);
+
+  const loadTradeHistory = async () => {
+    try {
+      const raw = await AsyncStorage.getItem('trade_history_v1');
+      if (raw) setTradeHistory(JSON.parse(raw));
+    } catch (e) {
+      console.error('Load history error:', e);
+    }
+  };
+
+  const appendTradeToHistory = async () => {
+    const eNum = parseFloat(entry) || 0;
+    const slNum = parseFloat(stopLoss) || 0;
+    const exNum = parseFloat(exitPrice) || 0;
+    const qtyNum = parseFloat(positionQty) || 1;
+    if (eNum <= 0) return;
+    const side: 'LONG' | 'SHORT' = slNum > eNum ? 'SHORT' : 'LONG';
+    const riskPerUnit = slNum > 0 ? Math.abs(eNum - slNum) : eNum * 0.01;
+    let result: 'WIN' | 'LOSS' | 'OPEN' = 'OPEN';
+    let pnl = 0;
+    if (exNum > 0) {
+      pnl = side === 'LONG' ? (exNum - eNum) * qtyNum : (eNum - exNum) * qtyNum;
+      result = pnl >= 0 ? 'WIN' : 'LOSS';
+    }
+    const newRecord: TradeRecord = {
+      id: Date.now().toString(),
+      symbol: cleanSymbolName(selectedSymbol),
+      side,
+      entry: eNum,
+      stopLoss: slNum,
+      exit: exNum > 0 ? exNum : Number((side === 'LONG' ? eNum + riskPerUnit * 2 : Math.max(0, eNum - riskPerUnit * 2)).toFixed(2)),
+      qty: qtyNum,
+      pnl: Number(pnl.toFixed(2)),
+      result,
+      note: note || '-',
+      timestamp: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.',
+    };
+    const updated = [newRecord, ...tradeHistory];
+    setTradeHistory(updated);
+    await AsyncStorage.setItem('trade_history_v1', JSON.stringify(updated));
+  };
+
+  const markTradeResult = async (id: string, outcome: 'WIN' | 'LOSS') => {
+    const updated = tradeHistory.map((item) => {
+      if (item.id !== id) return item;
+      const riskUnit = item.stopLoss > 0 ? Math.abs(item.entry - item.stopLoss) : item.entry * 0.01;
+      const calcPnl = outcome === 'WIN' ? riskUnit * 2 * item.qty : -riskUnit * item.qty;
+      return { ...item, result: outcome, pnl: Number(calcPnl.toFixed(2)) };
+    });
+    setTradeHistory(updated);
+    await AsyncStorage.setItem('trade_history_v1', JSON.stringify(updated));
+  };
+
+  const deleteTradeHistory = async (id: string) => {
+    const updated = tradeHistory.filter((item) => item.id !== id);
+    setTradeHistory(updated);
+    await AsyncStorage.setItem('trade_history_v1', JSON.stringify(updated));
+  };
+
+  const closedTrades = tradeHistory.filter((t) => t.result === 'WIN' || t.result === 'LOSS');
+  const winTrades = closedTrades.filter((t) => t.result === 'WIN');
+  const winRatePct = closedTrades.length > 0 ? Math.round((winTrades.length / closedTrades.length) * 100) : 0;
+  const totalHistoryPnl = closedTrades.reduce((acc, t) => acc + t.pnl, 0);
+
+  // --- AUTO_PORTFOLIO_CALC ---
+  const [baseBalance, setBaseBalance] = useState<number>(10000);
+  const [riskPercent, setRiskPercent] = useState<string>('1');
+
+  useEffect(() => {
+    const loadPaperBalance = async () => {
+      try {
+        const savedBal = await AsyncStorage.getItem('paper_base_balance_v1');
+        if (savedBal) setBaseBalance(parseFloat(savedBal) || 10000);
+      } catch (e) {
+        console.error('Load balance error:', e);
+      }
+    };
+    loadPaperBalance();
+  }, []);
+
+  const updateBaseBalance = async (newBal: number) => {
+    setBaseBalance(newBal);
+    await AsyncStorage.setItem('paper_base_balance_v1', String(newBal));
+  };
+
+  const currentEquity = Math.max(0, baseBalance + totalHistoryPnl);
+  const riskPctNum = parseFloat(riskPercent) || 0;
+  const riskDollar = currentEquity * (riskPctNum / 100);
+  const entryFloat = parseFloat(entry) || 0;
+  const slFloat = parseFloat(stopLoss) || 0;
+  const slDiff = entryFloat > 0 && slFloat > 0 ? Math.abs(entryFloat - slFloat) : 0;
+  const calcQty = slDiff > 0 ? riskDollar / slDiff : 0;
+  const formattedQty = calcQty >= 1 ? calcQty.toFixed(2) : calcQty > 0 ? calcQty.toFixed(4) : '0';
+  const orderNotional = calcQty * entryFloat;
+
+  // --- AUTO_ABOUT_MODAL ---
+  const [aboutModalVisible, setAboutModalVisible] = useState<boolean>(false);
+  const [activeInfoTab, setActiveInfoTab] = useState<'HOME' | 'ABOUT' | 'DEV'>('ABOUT');
+
+  const openInfoModal = (tab: 'HOME' | 'ABOUT' | 'DEV') => {
+    setActiveInfoTab(tab);
+    setAboutModalVisible(true);
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
