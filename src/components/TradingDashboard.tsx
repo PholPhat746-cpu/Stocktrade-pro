@@ -424,6 +424,120 @@ const cleanSymbolName = (symbol: string) => {
 
               <View>
                 <Text style={styles.label}>บันทึกแผนและเหตุผลการเข้าเทรด
+        {/* --- AUTO_PORTFOLIO_UI --- */}
+        <View style={{ backgroundColor: '#0f172a', borderRadius: 12, padding: 14, marginTop: 12, borderWidth: 1, borderColor: '#1e293b' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <Text style={{ color: '#38bdf8', fontSize: 14, fontWeight: 'bold', flexShrink: 1, marginRight: 6 }}>
+              💼 พอร์ตจำลอง & คำนวณขนาดไม้
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              {[1000, 10000, 50000].map((preset) => (
+                <TouchableOpacity
+                  key={preset}
+                  onPress={() => updateBaseBalance(preset)}
+                  style={{
+                    backgroundColor: baseBalance === preset ? '#0284c7' : '#1e293b',
+                    paddingVertical: 3,
+                    paddingHorizontal: 7,
+                    borderRadius: 6,
+                  }}
+                >
+                  <Text style={{ color: '#f8fafc', fontSize: 10, fontWeight: 'bold' }}>
+                    ${preset >= 1000 ? `${preset / 1000}K` : preset}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#1e293b', borderRadius: 10, padding: 10, marginBottom: 10 }}>
+            <View>
+              <Text style={{ color: '#94a3b8', fontSize: 11 }}>ยอดพอร์ตจำลองปัจจุบัน</Text>
+              <Text style={{ color: '#10b981', fontSize: 18, fontWeight: 'bold' }}>
+                ${currentEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ color: '#94a3b8', fontSize: 11 }}>เงินต้นตั้งต้น</Text>
+              <Text style={{ color: '#cbd5e1', fontSize: 13, fontWeight: '600', marginTop: 3 }}>
+                ${baseBalance.toLocaleString('en-US')}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={{ color: '#cbd5e1', fontSize: 12, marginBottom: 6 }}>
+            ความเสี่ยงต่อไม้ (% Risk): ยอมเสียได้สูงสุด <Text style={{ color: '#f59e0b', fontWeight: 'bold' }}>${riskDollar.toFixed(2)}</Text>
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+            {['0.5', '1', '2', '5'].map((pct) => (
+              <TouchableOpacity
+                key={pct}
+                onPress={() => setRiskPercent(pct)}
+                style={{
+                  backgroundColor: riskPercent === pct ? '#0284c7' : '#1e293b',
+                  paddingVertical: 6,
+                  paddingHorizontal: 10,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: riskPercent === pct ? '#38bdf8' : '#334155',
+                }}
+              >
+                <Text style={{ color: '#f8fafc', fontSize: 12, fontWeight: 'bold' }}>{pct}%</Text>
+              </TouchableOpacity>
+            ))}
+            <TextInput
+              value={riskPercent}
+              onChangeText={setRiskPercent}
+              keyboardType="numeric"
+              placeholder="%"
+              placeholderTextColor="#64748b"
+              style={{
+                backgroundColor: '#1e293b',
+                color: '#f8fafc',
+                borderRadius: 6,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                width: 55,
+                textAlign: 'center',
+                borderWidth: 1,
+                borderColor: '#334155',
+                fontSize: 12,
+              }}
+            />
+          </View>
+
+          <View style={{ backgroundColor: '#1e293b', borderRadius: 8, padding: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#94a3b8', fontSize: 11 }}>ขนาดไม้ที่แนะนำ (Position Size)</Text>
+              {calcQty > 0 ? (
+                <>
+                  <Text style={{ color: '#38bdf8', fontSize: 16, fontWeight: 'bold' }}>
+                    {formattedQty} หน่วย
+                  </Text>
+                  <Text style={{ color: '#64748b', fontSize: 10 }}>
+                    มูลค่าไม้รวม ~${orderNotional.toFixed(2)} (ระยะ SL: {slDiff.toFixed(2)})
+                  </Text>
+                </>
+              ) : (
+                <Text style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>
+                  กรอกราคา Entry และ Stop Loss เพื่อคำนวณขนาดไม้
+                </Text>
+              )}
+            </View>
+            {calcQty > 0 && (
+              <TouchableOpacity
+                onPress={() => {
+                  setPositionQty(formattedQty);
+                  alert(`ตั้งค่าจำนวนไม้เป็น ${formattedQty} หน่วยเรียบร้อยครับ!`);
+                }}
+                style={{ backgroundColor: '#10b981', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 }}
+              >
+                <Text style={{ color: '#022c22', fontSize: 11, fontWeight: 'bold' }}>ใช้ขนาดไม้นี้</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
       {/* --- AUTO_RR_UI --- */}
       {_hasValidRR && (
         <View style={{ backgroundColor: '#111827', borderColor: '#334155', borderWidth: 1, borderRadius: 10, padding: 12, marginVertical: 8 }}>
@@ -456,6 +570,201 @@ const cleanSymbolName = (symbol: string) => {
               >
                 <Text style={styles.saveButtonText}>บันทึกคำสั่งเทรดจำลองลงคลัง</Text>
               </TouchableOpacity>
+        {/* --- AUTO_HISTORY_UI --- */}
+        <View style={{ backgroundColor: '#0f172a', borderRadius: 12, padding: 14, marginTop: 14, borderWidth: 1, borderColor: '#1e293b' }}>
+          <Text style={{ color: '#38bdf8', fontSize: 15, fontWeight: 'bold', marginBottom: 10 }}>
+            📊 สถิติการเทรดจำลอง & Win Rate
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#1e293b', borderRadius: 10, padding: 12, marginBottom: 12 }}>
+            <View style={{ alignItems: 'center', flex: 1 }}>
+              <Text style={{ color: '#94a3b8', fontSize: 11 }}>Win Rate</Text>
+              <Text style={{ color: winRatePct >= 50 ? '#10b981' : '#f59e0b', fontSize: 18, fontWeight: 'bold' }}>
+                {winRatePct}%
+              </Text>
+            </View>
+            <View style={{ alignItems: 'center', flex: 1, borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#334155' }}>
+              <Text style={{ color: '#94a3b8', fontSize: 11 }}>ชนะ / แพ้</Text>
+              <Text style={{ color: '#f8fafc', fontSize: 16, fontWeight: 'bold' }}>
+                {winTrades.length}W / {closedTrades.length - winTrades.length}L
+              </Text>
+            </View>
+            <View style={{ alignItems: 'center', flex: 1 }}>
+              <Text style={{ color: '#94a3b8', fontSize: 11 }}>กำไรสะสมจำลอง</Text>
+              <Text style={{ color: totalHistoryPnl >= 0 ? '#10b981' : '#ef4444', fontSize: 16, fontWeight: 'bold' }}>
+                {totalHistoryPnl >= 0 ? '+' : ''}${totalHistoryPnl.toFixed(2)}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={{ color: '#cbd5e1', fontSize: 13, fontWeight: '600', marginBottom: 8 }}>
+            ประวัติการบันทึกเทรด ({tradeHistory.length} รายการ)
+          </Text>
+          {tradeHistory.length === 0 ? (
+            <Text style={{ color: '#64748b', fontSize: 12, textAlign: 'center', paddingVertical: 10 }}>
+              ยังไม่มีรายการบันทึก กรอกจุดเข้าและกดบันทึกด้านบนเพื่อเริ่มเก็บสถิติ
+            </Text>
+          ) : (
+            tradeHistory.slice(0, 10).map((item) => (
+              <View key={item.id} style={{ backgroundColor: '#1e293b', borderRadius: 8, padding: 10, marginBottom: 8, borderLeftWidth: 3, borderLeftColor: item.result === 'WIN' ? '#10b981' : item.result === 'LOSS' ? '#ef4444' : '#38bdf8' }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ color: '#f8fafc', fontWeight: 'bold', fontSize: 13 }}>
+                    {item.symbol} ({item.side}) • {item.timestamp}
+                  </Text>
+                  <Text style={{ color: item.result === 'WIN' ? '#10b981' : item.result === 'LOSS' ? '#ef4444' : '#38bdf8', fontWeight: 'bold', fontSize: 12 }}>
+                    {item.result === 'OPEN' ? 'รอปิดผล' : `${item.pnl >= 0 ? '+' : ''}$${item.pnl}`}
+                  </Text>
+                </View>
+                <Text style={{ color: '#94a3b8', fontSize: 11, marginTop: 4 }}>
+                  Entry: {item.entry} | SL: {item.stopLoss || '-'} | TP: {item.exit}
+                </Text>
+                {item.note !== '-' && (
+                  <Text style={{ color: '#cbd5e1', fontSize: 11, marginTop: 2 }}>โน้ต: {item.note}</Text>
+                )}
+                <View style={{ flexDirection: 'row', marginTop: 8, gap: 6 }}>
+                  <TouchableOpacity onPress={() => markTradeResult(item.id, 'WIN')} style={{ backgroundColor: '#065f46', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6 }}>
+                    <Text style={{ color: '#34d399', fontSize: 11, fontWeight: 'bold' }}>✓ ชนะ (+2R)</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => markTradeResult(item.id, 'LOSS')} style={{ backgroundColor: '#7f1d1d', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6 }}>
+                    <Text style={{ color: '#f87171', fontSize: 11, fontWeight: 'bold' }}>✕ แพ้ (-1R)</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => deleteTradeHistory(item.id)} style={{ backgroundColor: '#334155', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, marginLeft: 'auto' }}>
+                    <Text style={{ color: '#cbd5e1', fontSize: 11 }}>ลบ</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+
+        {/* --- AUTO_ABOUT_UI --- */}
+        <View style={{ backgroundColor: '#0f172a', borderRadius: 12, padding: 12, marginTop: 14, borderWidth: 1, borderColor: '#1e293b' }}>
+          <Text style={{ color: '#94a3b8', fontSize: 11, marginBottom: 8, textAlign: 'center' }}>
+            ข้อมูลระบบจำลองการเทรด & ผู้พัฒนา
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
+            <TouchableOpacity
+              onPress={() => openInfoModal('HOME')}
+              style={{ flex: 1, backgroundColor: '#1e293b', paddingVertical: 8, borderRadius: 8, alignItems: 'center', borderWidth: 1, borderColor: '#334155' }}
+            >
+              <Text style={{ color: '#38bdf8', fontSize: 12, fontWeight: 'bold' }}>🏠 ภาพรวม</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => openInfoModal('ABOUT')}
+              style={{ flex: 1, backgroundColor: '#1e293b', paddingVertical: 8, borderRadius: 8, alignItems: 'center', borderWidth: 1, borderColor: '#334155' }}
+            >
+              <Text style={{ color: '#38bdf8', fontSize: 12, fontWeight: 'bold' }}>ℹ️ เกี่ยวกับแอป</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => openInfoModal('DEV')}
+              style={{ flex: 1, backgroundColor: '#1e293b', paddingVertical: 8, borderRadius: 8, alignItems: 'center', borderWidth: 1, borderColor: '#334155' }}
+            >
+              <Text style={{ color: '#10b981', fontSize: 12, fontWeight: 'bold' }}>👨‍💻 ผู้พัฒนา</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <Modal
+          visible={aboutModalVisible}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setAboutModalVisible(false)}
+        >
+          <View style={{ flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.85)', justifyContent: 'center', padding: 18 }}>
+            <View style={{ backgroundColor: '#0f172a', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#38bdf8' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <Text style={{ color: '#38bdf8', fontSize: 17, fontWeight: 'bold' }}>
+                  Stocktrade Pro • v1.1.2
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setAboutModalVisible(false)}
+                  style={{ backgroundColor: '#1e293b', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}
+                >
+                  <Text style={{ color: '#f8fafc', fontSize: 13, fontWeight: 'bold' }}>✕</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 14 }}>
+                {[
+                  { key: 'HOME', label: '🏠 ภาพรวม' },
+                  { key: 'ABOUT', label: 'ℹ️ เกี่ยวกับแอป' },
+                  { key: 'DEV', label: '👨‍💻 ผู้พัฒนา' },
+                ].map((tab) => (
+                  <TouchableOpacity
+                    key={tab.key}
+                    onPress={() => setActiveInfoTab(tab.key as 'HOME' | 'ABOUT' | 'DEV')}
+                    style={{
+                      flex: 1,
+                      backgroundColor: activeInfoTab === tab.key ? '#0284c7' : '#1e293b',
+                      paddingVertical: 7,
+                      borderRadius: 8,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ color: '#f8fafc', fontSize: 11, fontWeight: 'bold' }}>{tab.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {activeInfoTab === 'HOME' && (
+                <View style={{ backgroundColor: '#1e293b', borderRadius: 10, padding: 12 }}>
+                  <Text style={{ color: '#f8fafc', fontSize: 13, fontWeight: 'bold', marginBottom: 6 }}>
+                    เครื่องมือฝึกฝนและวางแผนการเทรดครบวงจร
+                  </Text>
+                  <Text style={{ color: '#cbd5e1', fontSize: 12, lineHeight: 19 }}>
+                    • กราฟราคาสินทรัพย์ระดับโลก (หุ้นสหรัฐฯ, ทองคำ, คริปโต){"\n"}
+                    • ระบบคำนวณพอร์ตจำลองและขนาดไม้ตามความเสี่ยง (% Risk){"\n"}
+                    • คำนวณจุดทำกำไร Risk/Reward (1:2) อัตโนมัติ{"\n"}
+                    • บันทึกประวัติการเทรดและสรุปสถิติ Win Rate ในเครื่อง
+                  </Text>
+                </View>
+              )}
+
+              {activeInfoTab === 'ABOUT' && (
+                <View style={{ backgroundColor: '#1e293b', borderRadius: 10, padding: 12 }}>
+                  <Text style={{ color: '#f59e0b', fontSize: 13, fontWeight: 'bold', marginBottom: 6 }}>
+                    ⚠️ คำชี้แจงความเสี่ยง (Paper Trading Disclaimer)
+                  </Text>
+                  <Text style={{ color: '#cbd5e1', fontSize: 12, lineHeight: 19 }}>
+                    แอปพลิเคชัน Stocktrade Pro พัฒนาขึ้นเพื่อเป็นเครื่องมือจำลองการเทรด (Simulated / Paper Trading) และการบันทึกสถิติส่วนบุคคลเพื่อการศึกษาเท่านั้น{"\n\n"}
+                    • ไม่มีการรับฝากเงินจริง หรือส่งคำสั่งซื้อขายในตลาดจริง{"\n"}
+                    • ข้อมูลการคำนวณและข่าวสารไม่ใช่คำแนะนำในการลงทุน{"\n"}
+                    • ข้อมูลพอร์ตและประวัติเทรดทั้งหมดจัดเก็บในเครื่องของผู้ใช้เอง
+                  </Text>
+                </View>
+              )}
+
+              {activeInfoTab === 'DEV' && (
+                <View style={{ backgroundColor: '#1e293b', borderRadius: 10, padding: 12 }}>
+                  <Text style={{ color: '#10b981', fontSize: 14, fontWeight: 'bold', marginBottom: 4 }}>
+                    Maestro-Bridge.12
+                  </Text>
+                  <Text style={{ color: '#94a3b8', fontSize: 12, marginBottom: 10 }}>
+                    Independent Mobile & Trading Tools Developer
+                  </Text>
+                  <Text style={{ color: '#cbd5e1', fontSize: 12, lineHeight: 18, marginBottom: 12 }}>
+                    พัฒนาและออกแบบระบบวิเคราะห์กราฟจำลอง เพื่อช่วยให้เทรดเดอร์ฝึกวินัยการบริหารความเสี่ยงก่อนลงสนามจริง
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => Linking.openURL('mailto:bebbel6991@gmail.com')}
+                    style={{ backgroundColor: '#0284c7', paddingVertical: 9, borderRadius: 8, alignItems: 'center' }}
+                  >
+                    <Text style={{ color: '#f8fafc', fontSize: 12, fontWeight: 'bold' }}>
+                      ✉️ ติดต่อผู้พัฒนา: bebbel6991@gmail.com
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              <TouchableOpacity
+                onPress={() => setAboutModalVisible(false)}
+                style={{ backgroundColor: '#334155', paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginTop: 14 }}
+              >
+                <Text style={{ color: '#f8fafc', fontSize: 13, fontWeight: 'bold' }}>ปิดหน้าต่าง</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+
       {/* --- AUTO_ADMOB_BANNER --- */}
       <View style={{ alignItems: 'center', marginVertical: 12 }}>
        {BannerAd &&
@@ -635,7 +944,7 @@ const styles = StyleSheet.create({
 
   newsSection: { marginTop: 14, gap: 8 },
   newsSectionTitle: { fontSize: 11, fontWeight: 'bold', color: '#94a3b8', paddingHorizontal: 4, marginBottom: 2 },
-  newsCard: { backgroundColor: '#0f172a', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#334155' },
+  newsCard: { backgroundColor: '#1e293b', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#334155' },
   newsTitle: { color: '#f8fafc', fontSize: 11, fontWeight: '500', lineHeight: 16 },
   newsMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, alignItems: 'center' },
   newsSource: { color: '#38bdf8', fontSize: 9, fontWeight: 'bold' },
