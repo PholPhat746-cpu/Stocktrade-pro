@@ -355,7 +355,7 @@ const cleanSymbolName = (symbol: string) => {
                   </Text>
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+                  </ScrollView>
           </View>
 
           <View style={styles.webViewWrapper}>
@@ -851,7 +851,9 @@ const cleanSymbolName = (symbol: string) => {
               ))}
             </View>
 
-          </ScrollView>
+                  {/* --- AUTO_BOTTOM_SPACER --- */}
+        <View style={{ height: 96 }} />
+      </ScrollView>
         </View>
 
         {/* Modal สอดแทรก: หน้าต่างเลือกโบรกเกอร์พันธมิตรผู้ร่วมลงทุน */}
