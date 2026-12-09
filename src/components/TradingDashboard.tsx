@@ -1,9 +1,23 @@
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import React, { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, TextInput, ScrollView, SafeAreaView, Platform, StatusBar, Linking, Modal, Dimensions } from 'react-native';
 import { WebView } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage'; // คงไว้: ระบบจัดการความจำเครื่อง
 import { checkSubscriptionStatus, SubscriptionStatus } from '../services/subscription/tracking';
+let BannerAd: any = null;
+let BannerAdSize: any = null;
+let TestIds: any = null;
+
+if (Platform.OS !== 'web') {
+  try {
+    const ads = require('react-native-google-mobile-ads');
+    BannerAd = ads.BannerAd;
+    BannerAdSize = ads.BannerAdSize;
+    TestIds = ads.TestIds;
+  } catch (e) {
+    // ข้ามการโหลดโฆษณาอัตโนมัติเมื่อรันบน Expo Go
+  }
+}
+
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -319,10 +333,12 @@ const cleanSymbolName = (symbol: string) => {
               </TouchableOpacity>
       {/* --- AUTO_ADMOB_BANNER --- */}
       <View style={{ alignItems: 'center', marginVertical: 12 }}>
-        <BannerAd
+       {BannerAd &&
+ <BannerAd 
           unitId={__DEV__ ? TestIds.BANNER : 'ca-app-pub-3793783837191749/4248953221'}
           size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
         />
+     }
       </View>
 
       {/* --- AUTO_PNL_UI --- */}
