@@ -13,6 +13,9 @@ if (Platform.OS !== 'web') {
     BannerAd = ads.BannerAd;
     BannerAdSize = ads.BannerAdSize;
     TestIds = ads.TestIds;
+    if (ads.default) {
+      ads.default().initialize().catch(() => {});
+    }
   } catch (e) {
     // ข้ามการโหลดโฆษณาอัตโนมัติเมื่อรันบน Expo Go
   }
@@ -770,7 +773,8 @@ const cleanSymbolName = (symbol: string) => {
        {BannerAd &&
  <BannerAd 
           unitId={__DEV__ ? TestIds.BANNER : 'ca-app-pub-3793783837191749/4248953221'}
-          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+          size={BannerAdSize?.BANNER || 'BANNER'}
+          onAdFailedToLoad={() => {}}
         />
      }
       </View>
