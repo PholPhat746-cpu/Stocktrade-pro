@@ -127,6 +127,12 @@ export default function StocktradePro() {
     timestamp: string;
   } | null>(null);
 
+  // AUTO_RESET_PNL_ON_SYMBOL_CHANGE
+  useEffect(() => {
+    setEntry('');
+    setExitPrice('');
+  }, [selectedSymbol]);
+
   const _pEntry = parseFloat(entry);
   const _pExit = parseFloat(exitPrice);
   const _pQty = parseFloat(positionQty);
@@ -786,7 +792,18 @@ const cleanSymbolName = (symbol: string) => {
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#CBD5E1', fontSize: 12, marginBottom: 4 }}>ราคาออก/ปิดจำลอง</Text>
+            <Text style={{ color: '#CBD5E1', fontSize: 11, marginBottom: 4 }}>ราคาเข้า (Entry)</Text>
+            <TextInput
+              value={entry}
+              onChangeText={setEntry}
+              placeholder="0.00"
+              placeholderTextColor="#64748B"
+              keyboardType="numeric"
+              style={{ backgroundColor: '#1e293b', color: '#fff', borderRadius: 8, padding: 8 }}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#CBD5E1', fontSize: 11, marginBottom: 4 }}>ราคาออก/ปิดจำลอง</Text>
             <TextInput
               value={exitPrice}
               onChangeText={setExitPrice}
@@ -797,7 +814,7 @@ const cleanSymbolName = (symbol: string) => {
             />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#CBD5E1', fontSize: 12, marginBottom: 4 }}>จำนวนหน่วย</Text>
+            <Text style={{ color: '#CBD5E1', fontSize: 11, marginBottom: 4 }}>จำนวนหน่วย</Text>
             <TextInput
               value={positionQty}
               onChangeText={setPositionQty}
